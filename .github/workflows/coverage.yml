@@ -1,0 +1,29 @@
+name: Wave Room coverage
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: wave-room-coverage-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  authored-coverage:
+    name: Report authored coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: '22'
+      - name: Install locked coverage tools
+        working-directory: coverage-tools
+        run: npm ci
+      - name: Install pinned Chromium
+        working-directory: coverage-tools
+        run: npx --no-install playwright install --with-deps chromium --only-shell
+      - name: Test and report authored source
+        run: npm --prefix coverage-tools run coverage
