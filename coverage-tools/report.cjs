@@ -38,6 +38,27 @@ await l('#file').setInputFiles({name:'bad.wav',mimeType:'audio/wav',buffer:Buffe
 
 await l('#wave-area').click({position:{x:3,y:40}});await click('#rewind');await l('#selection-end').fill('0.20');await l('#selection-end').press('Tab');await click('#play');await page.waitForFunction(()=>document.querySelector('#stop').disabled===true);
 await page.evaluate(()=>document.activeElement.blur());await key('Control+a');await key('Control+z');await key('Control+Shift+z');await key('Control+y');await key('Space');await page.waitForFunction(()=>document.querySelector('#stop').disabled===false);var phasePosition=await l('#position').textContent();await page.waitForFunction(prev=>document.querySelector('#position').textContent!==prev,phasePosition);await key('Escape');
+await click('#select-all');
+const startField=l('#selection-start'), endField=l('#selection-end');
+const fullEnd=await endField.inputValue();
+await startField.fill(fullEnd);
+await startField.press('Tab');
+await startField.fill('');
+A.equal(await startField.getAttribute('aria-invalid'),'true');
+A.equal(await endField.inputValue(),fullEnd);
+await startField.press('Tab');
+A.equal(await startField.inputValue(),fullEnd);
+await l('#export-selection').check();
+A.ok(await l('#export').isDisabled());
+await click('#select-all');
+A.ok(await l('#export').isEnabled());
+await l('#gain').evaluate(e=>{e.value='6';e.dispatchEvent(new Event('input'));});
+await click('#apply-gain');
+await click('#demo');
+A.ok(await l('#replace-dialog').isVisible());
+await key('Escape');
+A.ok(!(await l('#replace-dialog').isVisible()));
+A.equal(await text('#status'),'Kept your current audio.');
 await l('#export-selection').uncheck();const whole=await download('#export');A.equal(whole.bytes.subarray(0,4).toString(),'RIFF');await page.setViewportSize({width:720,height:850});await click('#select-all');A.deepEqual(errors,[]);cov.merge(await page.evaluate(()=>globalThis.__coverage__));
 const result=get();shipped.send('save');cov.merge((await result).cov);
 const summary=cov.getCoverageSummary().data, files=Object.fromEntries(names.map(n=>[n,cov.fileCoverageFor(n).toSummary().data]));const report={scope:names,statuses,tests,summary,files};if(coverageDir){fs.mkdirSync(coverageDir,{recursive:true});fs.writeFileSync(p.join(coverageDir,'coverage-summary.json'),JSON.stringify(report,null,2)+'\n');fs.writeFileSync(p.join(coverageDir,'coverage-final.json'),JSON.stringify(cov.toJSON(),null,2)+'\n');}
