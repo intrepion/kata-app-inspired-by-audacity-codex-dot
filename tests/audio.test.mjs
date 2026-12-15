@@ -144,3 +144,13 @@ test('demo is deterministic, stereo, finite, 12 seconds and unclipped', () => {
   assert.equal(stats.clipped, 0); assert.ok(stats.peak > .1 && stats.peak < 1);
   assert.ok(stats.rms > .01); assert.equal(first.channels[0][0], 0);
 });
+
+test('bounds defaults span the clip or keep an explicit start', () => {
+  const source = clip();
+  assert.deepEqual(bounds(source), {start:0,end:4});
+  assert.deepEqual(bounds(source,seconds(2)), {start:2,end:4});
+});
+test('an unset export name produces the default WAV filename', () => {
+  assert.equal(safeFilename(undefined), 'wave-room.wav');
+  assert.equal(safeFilename(null), 'wave-room.wav');
+});
