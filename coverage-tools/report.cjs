@@ -219,7 +219,13 @@ try {
 const transport=await browser.newPage({viewport:{width:1440,height:1000}});
 try {
  await transport.route('**/*',r=>r.request().url().startsWith(url+'/')?r.continue():r.abort());
- await transport.addInitScript(()=>Object.defineProperty(window,'devicePixelRatio',{value:undefined,configurable:true}));
+ await transport.addInitScript(()=>{
+  Object.defineProperty(window,'devicePixelRatio',{value:undefined,configurable:true});
+  // Control only the clock read by the editor; Chromium still plays the buffer.
+  // A known time on each side of the boundary proves wraparound without sleep.
+  window.audioClock=0;
+  Object.defineProperty(AudioContext.prototype,'currentTime',{get:()=>window.audioClock,configurable:true});
+ });
  await transport.goto(url);
  const dimensions=await transport.locator('#waveform').evaluate(canvas=>[canvas.width,Math.round(canvas.getBoundingClientRect().width)]);
  A.equal(dimensions[0],dimensions[1]);
@@ -241,10 +247,11 @@ try {
  A.equal(await transport.locator('#position').textContent(),'00:00.100');
  await transport.locator('#play').click();
  await transport.waitForFunction(()=>document.querySelector('#stop').disabled===false);
- await transport.waitForFunction(()=>document.querySelector('#position').textContent!=='00:00.100');
- // Several loop lengths later the playhead must still be inside the selection.
- await transport.evaluate(()=>new Promise(resolve=>setTimeout(resolve,240)));
- A.match(await transport.locator('#position').textContent(),/^00:00\.1[0-5][0-9]$/);
+ await transport.evaluate(()=>{window.audioClock=0.040;});
+ await transport.waitForFunction(()=>document.querySelector('#position').textContent==='00:00.140');
+ // The range is 60 ms long: 70 ms elapsed wraps to 110 ms in the clip.
+ await transport.evaluate(()=>{window.audioClock=0.070;});
+ await transport.waitForFunction(()=>document.querySelector('#position').textContent==='00:00.110');
  A.equal(await transport.locator('#stop').isEnabled(),true);
  await transport.locator('#stop').click();
  cov.merge(await transport.evaluate(()=>globalThis.__coverage__));
